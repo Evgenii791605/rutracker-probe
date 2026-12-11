@@ -1,0 +1,27 @@
+name: Probe rutracker
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Curl rutracker and kinozal
+        run: |
+          UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36'
+          for u in \
+            "https://rutracker.org/forum/index.php" \
+            "https://rutracker.org/forum/tracker.php?nm=test" \
+            "https://kinozal.me/browse.php?search=test" ; do
+            echo "== $u"
+            code=$(curl -s -o /tmp/page.html -m 30 -A "$UA" -w '%{http_code}' "$u" || echo "000")
+            echo "код: $code, размер: $(wc -c < /tmp/page.html 2>/dev/null || echo 0)"
+            grep -o '<title>[^<]*' /tmp/page.html 2>/dev/null | head -1 || echo "  (страницы нет)"
+            grep -c 'Just a moment' /tmp/page.html 2>/dev/null || true
+            echo
+          done
+          echo "== внешний адрес раннера:"
+          curl -s -m 15 https://ifconfig.me || true
+          echo
